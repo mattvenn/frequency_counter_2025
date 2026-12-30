@@ -46,16 +46,17 @@ async def test_all(dut):
     period = clock_mhz * 100 - 1
     await update_period(dut, period)
     
+    # the update period is 100us, so each count on the display is worth 10 kHz: 69 means 690 kHz
     for input_freq in [10, 69, 90]:
         # create an input signal
         period_us = round((1/input_freq) * 100, 3)
-        dut._log.info("input freq = %d kHz, period = %.2f us" %  (input_freq, period_us))
+        dut._log.info("input freq = %d kHz, period = %.2f us" %  (input_freq * 10, period_us))
         input_signal = cocotb.start_soon(Clock(dut.signal, period_us,  units="us").start())
 
         # give it 4 update periods to allow counters to adjust
         await ClockCycles(dut.clk, period * 4)
         measured_freq = await read_segments(dut)
-        dut._log.info(f"measured frequency {measured_freq} kHz")
+        dut._log.info(f"measured frequency {measured_freq * 10} kHz (display shows {measured_freq})")
         if ASSERT:
             assert measured_freq == input_freq
 
